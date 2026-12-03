@@ -3,13 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>auttendance v0.0.2 by.mryo (Mobile)</title>
+  <title>auttendance v0.0.3 by.mryo (Mobile)</title>
   <style>
     :root {
       --bg-main: #1e1e1e;
       --bg-surface: #252526;
       --bg-input: #2d2d30;
       --bg-header: #1f4e79;
+      --bg-select: #f5e6c8;
+      --fg-select: #000000;
       --bg-btn: #3c3c3c;
       --border: #3e3e42;
       --text: #e0e0e0;
@@ -37,7 +39,7 @@
     }
     .card-header {
       display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 10px; font-weight: 700; color: var(--accent);
+      margin-bottom: 10px; font-weight: 700; color: var(--accent); gap: 8px;
     }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     @media (max-width: 480px) { .grid-2 { grid-template-columns: 1fr; } }
@@ -55,21 +57,51 @@
     }
     button.primary { background: var(--bg-header); border-color: var(--accent); }
     button.danger { background: #5a1d1d; border-color: var(--err); }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
     .status-bar { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
     .status-bar.ok { color: var(--ok); }
     .status-bar.err { color: var(--err); }
+
+    /* Tabs */
+    .tab-bar { display: flex; gap: 6px; margin-bottom: 10px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .tab-btn {
+      flex: 1; text-align: center; padding: 8px 6px; font-size: 12px; font-weight: 700;
+      background: var(--bg-input); color: var(--text); border: 1px solid var(--border); border-radius: 4px;
+    }
+    .tab-btn.active { background: var(--bg-header); color: var(--white); border-color: var(--accent); }
+
+    /* Schedule Cards */
     .sched-item {
       border: 1px solid var(--border); background: #2c2c30; border-radius: 5px;
-      padding: 10px; margin-bottom: 8px;
+      padding: 10px; margin-bottom: 8px; cursor: pointer; transition: background 0.12s;
     }
     .sched-item.disabled { opacity: 0.55; }
+    .sched-item.selected { background: var(--bg-select); color: var(--fg-select); border-color: #ffffff; }
+    .sched-item.selected .sched-title,
+    .sched-item.selected .sched-meta,
+    .sched-item.selected label { color: var(--fg-select); }
     .sched-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .sched-title { font-weight: 700; color: var(--white); font-size: 14px; }
     .sched-meta { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
-    .sched-actions { display: flex; gap: 6px; margin-top: 8px; align-items: center; }
-    .sched-actions label { margin: 0; display: flex; align-items: center; gap: 5px; font-weight: 600; margin-right: auto; }
-    .sched-actions input[type="checkbox"] { width: 18px; height: 18px; }
+    .sched-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+    .sched-footer label { margin: 0; display: flex; align-items: center; gap: 6px; font-weight: 600; }
+    .sched-footer input[type="checkbox"] { width: 18px; height: 18px; }
+    .countdown-tag { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: #1e1e1e; color: var(--ok); }
+    .countdown-tag.passed { color: var(--err); }
+
+    /* Modal Dialog */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
+      display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px;
+    }
+    .modal-box {
+      background: var(--bg-surface); border: 1px solid var(--accent); border-radius: 8px;
+      max-width: 380px; width: 100%; padding: 16px;
+    }
+    .modal-title { font-weight: 700; font-size: 15px; color: var(--white); margin-bottom: 8px; }
+    .modal-msg { font-size: 13px; color: var(--text); margin-bottom: 16px; line-height: 1.5; }
+    .modal-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+
     .hidden { display: none !important; }
     .file-row { display: flex; gap: 6px; align-items: center; margin-bottom: 4px; }
     .file-row input[type="file"] { font-size: 11px; padding: 4px; }
@@ -78,7 +110,7 @@
 <body>
 
 <header>
-  <h1>auttendance v0.0.2 by.mryo</h1>
+  <h1>auttendance v0.0.3 by.mryo</h1>
   <div>
     <span id="roleBadge" class="badge client">NO KEYS</span>
     <button onclick="toggleConfig()" style="padding:4px 8px; margin-left:6px; font-size:12px;">Config</button>
@@ -132,41 +164,55 @@
       <button onclick="syncFromGitHub()" style="padding:4px 10px; font-size:12px;">Refresh</button>
     </div>
     <div class="grid-2">
-      <div class="field"><label>Date</label><input id="fDate" type="date" oninput="validateForm()" /></div>
-      <div class="field"><label>Time (24H)</label><input id="fTime" type="time" oninput="validateForm()" /></div>
-      <div class="field"><label>Device ID</label><select id="fDevice" onchange="validateForm()"></select></div>
-      <div class="field"><label>Zoom Profile</label><select id="fProfile" onchange="validateForm()"></select></div>
-      <div class="field"><label>Participant Name</label><input id="fParticipant" oninput="validateForm()" /></div>
-      <div class="field"><label>Event Name</label><input id="fEvent" oninput="validateForm()" /></div>
+      <div class="field"><label>Date</label><input id="fDate" type="date" oninput="onFormChange()" /></div>
+      <div class="field"><label>Time (24H)</label><input id="fTime" type="time" oninput="onFormChange()" /></div>
+      <div class="field"><label>Device ID</label><select id="fDevice" onchange="onFormChange()"></select></div>
+      <div class="field"><label>Zoom Profile</label><select id="fProfile" onchange="onFormChange()"></select></div>
+      <div class="field"><label>Participant Name</label><input id="fParticipant" oninput="onFormChange()" /></div>
+      <div class="field"><label>Event Name</label><input id="fEvent" oninput="onFormChange()" /></div>
     </div>
     <div class="field">
       <label>Join Method</label>
-      <select id="fMethod" onchange="toggleMethodFields(); validateForm();">
+      <select id="fMethod" onchange="toggleMethodFields(); onFormChange();">
         <option value="">-- Select --</option>
         <option value="Link">Link</option>
         <option value="Manual">Manual</option>
       </select>
     </div>
     <div id="boxLink" class="field hidden">
-      <textarea id="fLink" rows="2" placeholder="Paste Zoom Link..." oninput="validateForm()"></textarea>
+      <textarea id="fLink" rows="2" placeholder="Paste Zoom Link..." oninput="onFormChange()"></textarea>
     </div>
     <div id="boxManual" class="grid-2 hidden">
-      <div class="field"><label>Meeting ID</label><input id="fMid" oninput="validateForm()" /></div>
-      <div class="field"><label>Passcode</label><input id="fPasscode" oninput="validateForm()" /></div>
+      <div class="field"><label>Meeting ID (Numbers Only)</label><input id="fMid" inputmode="numeric" oninput="sanitizeMeetingId(); onFormChange();" /></div>
+      <div class="field"><label>Passcode</label><input id="fPasscode" oninput="onFormChange()" /></div>
     </div>
     <div class="btn-row">
       <button onclick="resetForm()">Reset</button>
-      <button id="btnCancelEdit" class="hidden" onclick="resetForm()">Cancel</button>
-      <button id="btnSubmit" class="primary" onclick="submitSchedule()" disabled>Add Schedule</button>
+      <button id="btnSecondary" class="danger" onclick="onSecondaryClick()" disabled>Delete</button>
+      <button id="btnPrimary" class="primary" onclick="onPrimaryClick()" disabled>Add Schedule</button>
     </div>
   </div>
 
-  <!-- SCHEDULE LIST -->
+  <!-- TABBED SCHEDULE LIST -->
   <div class="card">
-    <div class="card-header">
-      <span>Execution Schedule List (<span id="schedCount">0</span>)</span>
+    <div class="tab-bar">
+      <button id="tabBtnActive" class="tab-btn active" onclick="switchTab('active')">Active Schedules (0)</button>
+      <button id="tabBtnHistory" class="tab-btn" onclick="switchTab('history')">History / Passed (0)</button>
     </div>
     <div id="scheduleList">No schedules loaded.</div>
+  </div>
+</div>
+
+<!-- SAVE CHOICE MODAL -->
+<div id="saveModal" class="modal-backdrop hidden">
+  <div class="modal-box">
+    <div class="modal-title">Save Changes</div>
+    <div class="modal-msg">Do you want to update the existing schedule, or save this as a new schedule?</div>
+    <div class="modal-actions">
+      <button onclick="closeSaveModal()">Cancel</button>
+      <button class="primary" onclick="confirmSaveChoice('new')">Save as New</button>
+      <button class="primary" onclick="confirmSaveChoice('update')">Update Existing</button>
+    </div>
   </div>
 </div>
 
@@ -174,10 +220,12 @@
 const STORAGE_KEY = "auttendance_mobile_cfg_v1";
 let cfg = null;
 let schedules = [];
-let editingUid = null;
+let selectedUid = null;
+let mode = "ADD"; // "ADD" | "SELECTED" | "MODIFIED"
+let activeTab = "active"; // "active" | "history"
 let cryptoKeys = { aes: null, pub: null, priv: null, isAdmin: false };
 
-// --- Base64 & PEM Helpers (UTF-8 Safe) ---
+// --- Base64 & PEM Helpers ---
 function bytesToBase64(bytes) {
   let bin = "";
   for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
@@ -201,6 +249,34 @@ function setStatus(msg, type = "") {
   const el = document.getElementById("statusBar");
   el.textContent = msg;
   el.className = "status-bar " + type;
+}
+
+// --- Meeting ID Numeric Sanitizer ---
+function sanitizeMeetingId() {
+  const el = document.getElementById("fMid");
+  const cleaned = el.value.replace(/\D/g, "");
+  if (el.value !== cleaned) el.value = cleaned;
+}
+
+// --- Time & Partition Helpers ---
+function isScheduleHistory(item, now = new Date()) {
+  if (!item.date || !item.time) return false;
+  const target = new Date(`${item.date}T${item.time}:00`);
+  if (isNaN(target.getTime())) return false;
+  return target <= now;
+}
+function formatCountdown(item, now = new Date()) {
+  if (item.enabled === false) return { text: "Disabled", passed: false };
+  const target = new Date(`${item.date}T${item.time}:00`);
+  if (isNaN(target.getTime())) return { text: "-", passed: false };
+  const diffSec = Math.floor((target - now) / 1000);
+  if (diffSec <= 0) return { text: "Passed", passed: true };
+  const d = Math.floor(diffSec / 86400);
+  const h = Math.floor((diffSec % 86400) / 3600);
+  const m = Math.floor((diffSec % 3600) / 60);
+  const s = diffSec % 60;
+  const pad = n => String(n).padStart(2, "0");
+  return { text: d > 0 ? `${d}d ${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(h)}:${pad(m)}:${pad(s)}`, passed: false };
 }
 
 // --- Config Management ---
@@ -246,7 +322,7 @@ function updateRoleUI() {
     badge.textContent = "CLIENT";
     badge.className = "badge client";
   }
-  validateForm();
+  updateButtonStates();
 }
 function populateDropdowns() {
   const devSel = document.getElementById("fDevice");
@@ -283,7 +359,7 @@ function clearConfig() {
   location.reload();
 }
 
-// --- Crypto (100% Compatible with auttendance.py v0.0.2) ---
+// --- Crypto (100% Compatible with auttendance.py v0.0.3) ---
 async function verifyAndDecrypt(envelopeStr) {
   const env = JSON.parse(envelopeStr);
   const iv = base64ToBytes(env.iv);
@@ -359,7 +435,7 @@ async function syncFromGitHub() {
     setStatus("Sync Error: " + e.message, "err");
   }
 }
-async function mutateAndPush(mutatorFn, commitMsg) {
+async function mutateAndPush(mutatorFn, commitMsg, resetAfter = true) {
   if (!cryptoKeys.isAdmin) { alert("Read-Only Client Mode (no private key)."); return; }
   setStatus("Saving to GitHub...");
   try {
@@ -377,8 +453,8 @@ async function mutateAndPush(mutatorFn, commitMsg) {
       const resp = await fetch(apiUrl(), { method: "PUT", headers: apiHeaders(), body: JSON.stringify(payload) });
       if (resp.ok) {
         schedules = updated.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
-        renderList();
-        resetForm();
+        if (resetAfter) resetForm();
+        else renderList();
         setStatus(`Saved & Synced at ${new Date().toLocaleTimeString("en-GB")}`, "ok");
         return;
       }
@@ -391,40 +467,116 @@ async function mutateAndPush(mutatorFn, commitMsg) {
   }
 }
 
-// --- Form & List Actions ---
+// --- Form State, Dirty Detection & Interactive Buttons ---
 function toggleMethodFields() {
   const m = document.getElementById("fMethod").value;
   document.getElementById("boxLink").classList.toggle("hidden", m !== "Link");
   document.getElementById("boxManual").classList.toggle("hidden", m !== "Manual");
 }
-function validateForm() {
-  const btn = document.getElementById("btnSubmit");
-  if (!cryptoKeys.isAdmin) { btn.disabled = true; return; }
-  const d = document.getElementById("fDate").value.trim();
-  const t = document.getElementById("fTime").value.trim();
-  const dev = document.getElementById("fDevice").value;
-  const prof = document.getElementById("fProfile").value;
-  const part = document.getElementById("fParticipant").value.trim();
-  const ev = document.getElementById("fEvent").value.trim();
-  const m = document.getElementById("fMethod").value;
-  const link = document.getElementById("fLink").value.trim();
-  const mid = document.getElementById("fMid").value.trim();
-
-  let valid = Boolean(d && t && dev && prof && part && ev && m);
-  if (m === "Link" && !link) valid = false;
-  if (m === "Manual" && !mid) valid = false;
-
-  if (valid) {
-    const dup = schedules.some(s => s.uid !== editingUid && (s.device_id || "All") === dev && s.date === d && s.time === t);
-    if (dup) valid = false;
+function collectForm() {
+  return {
+    date: document.getElementById("fDate").value.trim(),
+    time: document.getElementById("fTime").value.trim(),
+    device_id: document.getElementById("fDevice").value,
+    profile: document.getElementById("fProfile").value,
+    participant_name: document.getElementById("fParticipant").value.trim(),
+    event_name: document.getElementById("fEvent").value.trim(),
+    method: document.getElementById("fMethod").value,
+    link: document.getElementById("fLink").value.trim(),
+    meeting_id: document.getElementById("fMid").value.replace(/\D/g, ""),
+    passcode: document.getElementById("fPasscode").value.trim()
+  };
+}
+function isFormValid(checkUnique = true, excludeUid = null) {
+  if (!cryptoKeys.isAdmin) return false;
+  const f = collectForm();
+  if (!(f.date && f.time && f.device_id && f.profile && f.participant_name && f.event_name && f.method)) return false;
+  if (f.method === "Link" && !f.link) return false;
+  if (f.method === "Manual" && !f.meeting_id) return false;
+  if (checkUnique) {
+    const dup = schedules.some(s => s.uid !== excludeUid && (s.device_id || "All") === f.device_id && s.date === f.date && s.time === f.time);
+    if (dup) return false;
   }
-  btn.disabled = !valid;
+  return true;
+}
+function isFormModified() {
+  if (!selectedUid) return false;
+  const orig = schedules.find(s => s.uid === selectedUid);
+  if (!orig) return false;
+  const f = collectForm();
+  return (
+    f.date !== (orig.date || "") ||
+    f.time !== (orig.time || "") ||
+    f.device_id !== (orig.device_id || "All") ||
+    f.profile !== (orig.profile || "All") ||
+    f.participant_name !== (orig.participant_name || "") ||
+    f.event_name !== (orig.event_name || "") ||
+    f.method !== (orig.method === "Link" ? "Link" : "Manual") ||
+    f.link !== (orig.link || "") ||
+    f.meeting_id !== (orig.meeting_id || "").replace(/\D/g, "") ||
+    f.passcode !== (orig.passcode || orig.password || "")
+  );
+}
+function onFormChange() {
+  if (selectedUid) {
+    mode = isFormModified() ? "MODIFIED" : "SELECTED";
+  }
+  updateButtonStates();
+}
+function updateButtonStates() {
+  const titleEl = document.getElementById("formTitle");
+  const btnP = document.getElementById("btnPrimary");
+  const btnS = document.getElementById("btnSecondary");
+
+  if (mode === "ADD") {
+    titleEl.textContent = cryptoKeys.isAdmin ? "Add Zoom Meeting Schedule" : "Schedule Details (Read-Only)";
+    btnP.textContent = "Add Schedule";
+    btnP.disabled = !isFormValid(true, null);
+    btnS.textContent = "Delete";
+    btnS.className = "danger";
+    btnS.disabled = true;
+  } else if (mode === "SELECTED") {
+    titleEl.textContent = `Selected Schedule (UID: ${selectedUid})`;
+    btnP.textContent = "Save";
+    btnP.disabled = true;
+    btnS.textContent = "Delete";
+    btnS.className = "danger";
+    btnS.disabled = !cryptoKeys.isAdmin;
+  } else if (mode === "MODIFIED") {
+    titleEl.textContent = `Modified Schedule — Unsaved (UID: ${selectedUid})`;
+    btnP.textContent = "Save";
+    btnP.disabled = !isFormValid(false, null);
+    btnS.textContent = "Cancel";
+    btnS.className = "";
+    btnS.disabled = false;
+  }
+}
+function populateForm(item) {
+  document.getElementById("fDate").value = item.date || "";
+  document.getElementById("fTime").value = item.time || "";
+  document.getElementById("fDevice").value = item.device_id || "All";
+  document.getElementById("fProfile").value = item.profile || "All";
+  document.getElementById("fParticipant").value = item.participant_name || "";
+  document.getElementById("fEvent").value = item.event_name || "";
+  document.getElementById("fMethod").value = item.method === "Link" ? "Link" : "Manual";
+  toggleMethodFields();
+  document.getElementById("fLink").value = item.link || "";
+  document.getElementById("fMid").value = (item.meeting_id || "").replace(/\D/g, "");
+  document.getElementById("fPasscode").value = item.passcode || item.password || "";
+}
+function selectSchedule(uid) {
+  const item = schedules.find(s => s.uid === uid);
+  if (!item) return;
+  selectedUid = uid;
+  mode = "SELECTED";
+  populateForm(item);
+  updateButtonStates();
+  renderList();
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 function resetForm() {
-  editingUid = null;
-  document.getElementById("formTitle").textContent = "Add Zoom Meeting Schedule";
-  document.getElementById("btnSubmit").textContent = "Add Schedule";
-  document.getElementById("btnCancelEdit").classList.add("hidden");
+  selectedUid = null;
+  mode = "ADD";
   document.getElementById("fDate").value = "";
   document.getElementById("fTime").value = "";
   document.getElementById("fDevice").value = "All";
@@ -436,65 +588,107 @@ function resetForm() {
   document.getElementById("fMid").value = "";
   document.getElementById("fPasscode").value = "";
   toggleMethodFields();
-  validateForm();
+  updateButtonStates();
+  renderList();
 }
-function editSchedule(uid) {
-  const item = schedules.find(s => s.uid === uid);
-  if (!item) return;
-  editingUid = uid;
-  document.getElementById("formTitle").textContent = `Edit Schedule (UID: ${uid})`;
-  document.getElementById("btnSubmit").textContent = "Save Changes";
-  document.getElementById("btnCancelEdit").classList.remove("hidden");
-  document.getElementById("fDate").value = item.date || "";
-  document.getElementById("fTime").value = item.time || "";
-  document.getElementById("fDevice").value = item.device_id || "All";
-  document.getElementById("fProfile").value = item.profile || "All";
-  document.getElementById("fParticipant").value = item.participant_name || "";
-  document.getElementById("fEvent").value = item.event_name || "";
-  document.getElementById("fMethod").value = item.method || "Link";
-  toggleMethodFields();
-  document.getElementById("fLink").value = item.link || "";
-  document.getElementById("fMid").value = item.meeting_id || "";
-  document.getElementById("fPasscode").value = item.passcode || "";
-  validateForm();
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}
-async function submitSchedule() {
-  const item = {
-    date: document.getElementById("fDate").value.trim(),
-    time: document.getElementById("fTime").value.trim(),
-    device_id: document.getElementById("fDevice").value,
-    profile: document.getElementById("fProfile").value,
-    participant_name: document.getElementById("fParticipant").value.trim(),
-    event_name: document.getElementById("fEvent").value.trim(),
-    method: document.getElementById("fMethod").value,
-    link: document.getElementById("fLink").value.trim(),
-    meeting_id: document.getElementById("fMid").value.trim(),
-    passcode: document.getElementById("fPasscode").value.trim()
-  };
-  if (editingUid) {
-    const targetUid = editingUid;
-    await mutateAndPush(list => list.map(s => s.uid === targetUid ? { ...item, uid: targetUid, enabled: s.enabled !== false } : s), `Update: ${item.event_name}`);
-  } else {
-    const uid = Math.random().toString(16).slice(2, 10);
-    await mutateAndPush(list => [...list, { ...item, uid, enabled: true }], `Add: ${item.event_name}`);
+function onPrimaryClick() {
+  if (mode === "ADD") {
+    saveNewSchedule();
+  } else if (mode === "MODIFIED") {
+    document.getElementById("saveModal").classList.remove("hidden");
   }
 }
+function onSecondaryClick() {
+  if (mode === "SELECTED" && selectedUid) {
+    deleteSchedule(selectedUid);
+  } else if (mode === "MODIFIED" && selectedUid) {
+    const orig = schedules.find(s => s.uid === selectedUid);
+    if (orig) {
+      populateForm(orig);
+      mode = "SELECTED";
+      updateButtonStates();
+    } else {
+      resetForm();
+    }
+  }
+}
+function closeSaveModal() {
+  document.getElementById("saveModal").classList.add("hidden");
+}
+async function confirmSaveChoice(choice) {
+  closeSaveModal();
+  if (choice === "update") {
+    if (!isFormValid(true, selectedUid)) {
+      alert("Duplicate Schedule: Another schedule already exists with the same Device ID, Date, and Time.");
+      return;
+    }
+    const item = collectForm();
+    const targetUid = selectedUid;
+    await mutateAndPush(
+      list => list.map(s => s.uid === targetUid ? { ...item, uid: targetUid, enabled: s.enabled !== false } : s),
+      `Update: ${item.event_name}`
+    );
+  } else if (choice === "new") {
+    if (!isFormValid(true, null)) {
+      alert("Duplicate Schedule: A schedule with the same Device ID, Date, and Time already exists. Change Date, Time, or Device ID to save as new.");
+      return;
+    }
+    await saveNewSchedule();
+  }
+}
+async function saveNewSchedule() {
+  const item = collectForm();
+  const uid = Math.random().toString(16).slice(2, 10);
+  await mutateAndPush(list => [...list, { ...item, uid, enabled: true }], `Add: ${item.event_name}`);
+}
 async function deleteSchedule(uid) {
-  if (!confirm("Delete this schedule?")) return;
+  if (!confirm("Are you sure you want to delete the selected schedule?")) return;
   await mutateAndPush(list => list.filter(s => s.uid !== uid), `Delete UID: ${uid}`);
 }
-async function toggleEnable(uid, checked) {
-  await mutateAndPush(list => list.map(s => s.uid === uid ? { ...s, enabled: checked } : s), `${checked ? "Enable" : "Disable"} UID: ${uid}`);
+async function toggleEnable(ev, uid, checked) {
+  ev.stopPropagation();
+  await mutateAndPush(
+    list => list.map(s => s.uid === uid ? { ...s, enabled: checked } : s),
+    `${checked ? "Enable" : "Disable"} UID: ${uid}`,
+    false
+  );
+}
+
+// --- Tabs & Rendering ---
+function switchTab(tab) {
+  activeTab = tab;
+  document.getElementById("tabBtnActive").classList.toggle("active", tab === "active");
+  document.getElementById("tabBtnHistory").classList.toggle("active", tab === "history");
+  renderList();
 }
 function renderList() {
-  document.getElementById("schedCount").textContent = schedules.length;
+  const now = new Date();
+  const activeItems = [];
+  const historyItems = [];
+
+  for (const s of schedules) {
+    if (isScheduleHistory(s, now)) historyItems.push(s);
+    else activeItems.push(s);
+  }
+  historyItems.reverse();
+
+  document.getElementById("tabBtnActive").textContent = `Active Schedules (${activeItems.length})`;
+  document.getElementById("tabBtnHistory").textContent = `History / Passed (${historyItems.length})`;
+
+  const listToShow = activeTab === "active" ? activeItems : historyItems;
   const container = document.getElementById("scheduleList");
-  if (!schedules.length) { container.innerHTML = "<div style='color:#8c8c8c'>No schedules found.</div>"; return; }
-  container.innerHTML = schedules.map(s => {
+
+  if (!listToShow.length) {
+    container.innerHTML = `<div style="color:#8c8c8c; padding:8px 0;">No ${activeTab === "active" ? "active" : "history/passed"} schedules.</div>`;
+    return;
+  }
+
+  container.innerHTML = listToShow.map(s => {
     const enabled = s.enabled !== false;
+    const isSel = s.uid === selectedUid;
+    const cd = formatCountdown(s, now);
     return `
-      <div class="sched-item ${enabled ? "" : "disabled"}">
+      <div class="sched-item ${enabled ? "" : "disabled"} ${isSel ? "selected" : ""}" onclick="selectSchedule('${s.uid}')">
         <div class="sched-top">
           <div class="sched-title">${s.event_name || "-"}</div>
           <span class="badge">${s.date} ${s.time}</span>
@@ -502,17 +696,21 @@ function renderList() {
         <div class="sched-meta">
           Device: <b>${s.device_id || "All"}</b> | Participant: <b>${s.participant_name || "-"}</b> | Method: <b>${s.method || "Link"}</b>
         </div>
-        <div class="sched-actions">
-          <label>
-            <input type="checkbox" ${enabled ? "checked" : ""} ${cryptoKeys.isAdmin ? "" : "disabled"} onchange="toggleEnable('${s.uid}', this.checked)" />
+        <div class="sched-footer">
+          <label onclick="event.stopPropagation()">
+            <input type="checkbox" ${enabled ? "checked" : ""} ${cryptoKeys.isAdmin ? "" : "disabled"} onchange="toggleEnable(event, '${s.uid}', this.checked)" />
             ${enabled ? "Enabled" : "Disabled"}
           </label>
-          <button onclick="editSchedule('${s.uid}')" ${cryptoKeys.isAdmin ? "" : "disabled"}>Edit</button>
-          <button class="danger" onclick="deleteSchedule('${s.uid}')" ${cryptoKeys.isAdmin ? "" : "disabled"}>Delete</button>
+          <span class="countdown-tag ${cd.passed ? "passed" : ""}">${cd.text}</span>
         </div>
       </div>`;
   }).join("");
 }
+
+// Auto-update countdown & auto-move passed schedules every 1 second
+setInterval(() => {
+  if (schedules.length > 0) renderList();
+}, 1000);
 
 // --- Init ---
 (async function init() {
