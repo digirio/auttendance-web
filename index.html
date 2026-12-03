@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>auttendance v0.0.2 by.mryo (Mobile)</title>
+  <style>
+    :root {
+      --bg-main: #1e1e1e;
+      --bg-surface: #252526;
+      --bg-input: #2d2d30;
+      --bg-header: #1f4e79;
+      --bg-btn: #3c3c3c;
+      --border: #3e3e42;
+      --text: #e0e0e0;
+      --white: #ffffff;
+      --muted: #8c8c8c;
+      --accent: #569cd6;
+      --ok: #4ec9b0;
+      --warn: #dcdcaa;
+      --err: #f44747;
+    }
+    * { box-sizing: border-box; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg-main); color: var(--text); font-size: 14px; padding-bottom: 40px; }
+    header {
+      background: var(--bg-header); color: var(--white); padding: 12px 14px;
+      display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10;
+    }
+    header h1 { margin: 0; font-size: 15px; font-weight: 700; }
+    .badge { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: #143352; }
+    .badge.admin { color: var(--ok); }
+    .badge.client { color: var(--warn); }
+    .container { max-width: 720px; margin: 0 auto; padding: 10px; }
+    .card {
+      background: var(--bg-surface); border: 1px solid var(--border);
+      border-radius: 6px; padding: 12px; margin-bottom: 12px;
+    }
+    .card-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 10px; font-weight: 700; color: var(--accent);
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    @media (max-width: 480px) { .grid-2 { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 12px; font-weight: 700; color: var(--white); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%; background: var(--bg-input); color: var(--white);
+      border: 1px solid var(--border); border-radius: 4px; padding: 8px; font-size: 14px;
+    }
+    textarea { resize: vertical; font-family: monospace; font-size: 12px; }
+    .field { margin-bottom: 10px; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+    button {
+      background: var(--bg-btn); color: var(--white); border: 1px solid var(--border);
+      border-radius: 4px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    button.primary { background: var(--bg-header); border-color: var(--accent); }
+    button.danger { background: #5a1d1d; border-color: var(--err); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .status-bar { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+    .status-bar.ok { color: var(--ok); }
+    .status-bar.err { color: var(--err); }
+    .sched-item {
+      border: 1px solid var(--border); background: #2c2c30; border-radius: 5px;
+      padding: 10px; margin-bottom: 8px;
+    }
+    .sched-item.disabled { opacity: 0.55; }
+    .sched-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .sched-title { font-weight: 700; color: var(--white); font-size: 14px; }
+    .sched-meta { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+    .sched-actions { display: flex; gap: 6px; margin-top: 8px; align-items: center; }
+    .sched-actions label { margin: 0; display: flex; align-items: center; gap: 5px; font-weight: 600; margin-right: auto; }
+    .sched-actions input[type="checkbox"] { width: 18px; height: 18px; }
+    .hidden { display: none !important; }
+    .file-row { display: flex; gap: 6px; align-items: center; margin-bottom: 4px; }
+    .file-row input[type="file"] { font-size: 11px; padding: 4px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>auttendance v0.0.2 by.mryo</h1>
+  <div>
+    <span id="roleBadge" class="badge client">NO KEYS</span>
+    <button onclick="toggleConfig()" style="padding:4px 8px; margin-left:6px; font-size:12px;">Config</button>
+  </div>
+</header>
+
+<div class="container">
+  <div id="statusBar" class="status-bar">Ready. Open Config to set GitHub token &amp; keys.</div>
+
+  <!-- CONFIG PANEL -->
+  <div id="configCard" class="card hidden">
+    <div class="card-header">
+      <span>GitHub &amp; Cryptography Setup (Saved Locally in Phone)</span>
+    </div>
+    <div class="grid-2">
+      <div class="field"><label>GitHub Owner</label><input id="cfgOwner" value="digirio" /></div>
+      <div class="field"><label>Repository</label><input id="cfgRepo" value="auttendance" /></div>
+      <div class="field"><label>Branch</label><input id="cfgBranch" value="main" /></div>
+      <div class="field"><label>File Path</label><input id="cfgPath" value="schedules.enc" /></div>
+    </div>
+    <div class="field"><label>GitHub PAT Token</label><input id="cfgToken" type="password" placeholder="github_pat_..." /></div>
+    <div class="grid-2">
+      <div class="field"><label>Device IDs (comma separated)</label><input id="cfgDevices" placeholder="PC-01, PC-02, PC-03" /></div>
+      <div class="field"><label>Zoom Profiles (optional)</label><input id="cfgProfiles" placeholder="" /></div>
+    </div>
+    <div class="field">
+      <label>AES-256 Key (auttendance.aes)</label>
+      <div class="file-row"><input type="file" onchange="loadKeyFile(event, 'cfgAes')" /></div>
+      <textarea id="cfgAes" rows="2" placeholder="Paste Base64 content of auttendance.aes"></textarea>
+    </div>
+    <div class="field">
+      <label>Public Key (auttendance_public.pem)</label>
+      <div class="file-row"><input type="file" onchange="loadKeyFile(event, 'cfgPub')" /></div>
+      <textarea id="cfgPub" rows="3" placeholder="-----BEGIN PUBLIC KEY----- ..."></textarea>
+    </div>
+    <div class="field">
+      <label>Private Key (auttendance_private.pem - Admin Only)</label>
+      <div class="file-row"><input type="file" onchange="loadKeyFile(event, 'cfgPriv')" /></div>
+      <textarea id="cfgPriv" rows="3" placeholder="-----BEGIN PRIVATE KEY----- ... (leave empty for Read-Only)"></textarea>
+    </div>
+    <div class="btn-row">
+      <button class="danger" onclick="clearConfig()">Clear Local Data</button>
+      <button class="primary" onclick="saveConfig()">Save &amp; Sync</button>
+    </div>
+  </div>
+
+  <!-- SCHEDULE FORM -->
+  <div id="formCard" class="card">
+    <div class="card-header">
+      <span id="formTitle">Add Zoom Meeting Schedule</span>
+      <button onclick="syncFromGitHub()" style="padding:4px 10px; font-size:12px;">Refresh</button>
+    </div>
+    <div class="grid-2">
+      <div class="field"><label>Date</label><input id="fDate" type="date" oninput="validateForm()" /></div>
+      <div class="field"><label>Time (24H)</label><input id="fTime" type="time" oninput="validateForm()" /></div>
+      <div class="field"><label>Device ID</label><select id="fDevice" onchange="validateForm()"></select></div>
+      <div class="field"><label>Zoom Profile</label><select id="fProfile" onchange="validateForm()"></select></div>
+      <div class="field"><label>Participant Name</label><input id="fParticipant" oninput="validateForm()" /></div>
+      <div class="field"><label>Event Name</label><input id="fEvent" oninput="validateForm()" /></div>
+    </div>
+    <div class="field">
+      <label>Join Method</label>
+      <select id="fMethod" onchange="toggleMethodFields(); validateForm();">
+        <option value="">-- Select --</option>
+        <option value="Link">Link</option>
+        <option value="Manual">Manual</option>
+      </select>
+    </div>
+    <div id="boxLink" class="field hidden">
+      <textarea id="fLink" rows="2" placeholder="Paste Zoom Link..." oninput="validateForm()"></textarea>
+    </div>
+    <div id="boxManual" class="grid-2 hidden">
+      <div class="field"><label>Meeting ID</label><input id="fMid" oninput="validateForm()" /></div>
+      <div class="field"><label>Passcode</label><input id="fPasscode" oninput="validateForm()" /></div>
+    </div>
+    <div class="btn-row">
+      <button onclick="resetForm()">Reset</button>
+      <button id="btnCancelEdit" class="hidden" onclick="resetForm()">Cancel</button>
+      <button id="btnSubmit" class="primary" onclick="submitSchedule()" disabled>Add Schedule</button>
+    </div>
+  </div>
+
+  <!-- SCHEDULE LIST -->
+  <div class="card">
+    <div class="card-header">
+      <span>Execution Schedule List (<span id="schedCount">0</span>)</span>
+    </div>
+    <div id="scheduleList">No schedules loaded.</div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = "auttendance_mobile_cfg_v1";
+let cfg = null;
+let schedules = [];
+let editingUid = null;
+let cryptoKeys = { aes: null, pub: null, priv: null, isAdmin: false };
+
+// --- Base64 & PEM Helpers (UTF-8 Safe) ---
+function bytesToBase64(bytes) {
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+function base64ToBytes(b64) {
+  const bin = atob(b64.replace(/\s+/g, ""));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function pemToDer(pem) {
+  const clean = pem.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
+  return base64ToBytes(clean);
+}
+function utf8ToBytes(str) { return new TextEncoder().encode(str); }
+function bytesToUtf8(bytes) { return new TextDecoder().decode(bytes); }
+
+// --- Status UI ---
+function setStatus(msg, type = "") {
+  const el = document.getElementById("statusBar");
+  el.textContent = msg;
+  el.className = "status-bar " + type;
+}
+
+// --- Config Management ---
+function toggleConfig() {
+  document.getElementById("configCard").classList.toggle("hidden");
+}
+function loadKeyFile(ev, targetId) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => { document.getElementById(targetId).value = reader.result.trim(); };
+  reader.readAsText(file);
+}
+async function importAllKeys(c) {
+  cryptoKeys = { aes: null, pub: null, priv: null, isAdmin: false };
+  if (!c || !c.aes || !c.pub) return false;
+  try {
+    const aesRaw = base64ToBytes(c.aes);
+    if (aesRaw.length !== 32) throw new Error("AES key must be 32 bytes.");
+    cryptoKeys.aes = await crypto.subtle.importKey("raw", aesRaw, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+    cryptoKeys.pub = await crypto.subtle.importKey("spki", pemToDer(c.pub), { name: "Ed25519" }, false, ["verify"]);
+    if (c.priv && c.priv.includes("PRIVATE KEY")) {
+      cryptoKeys.priv = await crypto.subtle.importKey("pkcs8", pemToDer(c.priv), { name: "Ed25519" }, false, ["sign"]);
+      cryptoKeys.isAdmin = true;
+    }
+    updateRoleUI();
+    return true;
+  } catch (e) {
+    setStatus("Key Error: " + e.message, "err");
+    updateRoleUI();
+    return false;
+  }
+}
+function updateRoleUI() {
+  const badge = document.getElementById("roleBadge");
+  if (!cryptoKeys.aes || !cryptoKeys.pub) {
+    badge.textContent = "NO KEYS";
+    badge.className = "badge client";
+  } else if (cryptoKeys.isAdmin) {
+    badge.textContent = "ADMIN";
+    badge.className = "badge admin";
+  } else {
+    badge.textContent = "CLIENT";
+    badge.className = "badge client";
+  }
+  validateForm();
+}
+function populateDropdowns() {
+  const devSel = document.getElementById("fDevice");
+  const profSel = document.getElementById("fProfile");
+  const devs = (cfg?.devices || "").split(",").map(s => s.trim()).filter(s => s && s.toLowerCase() !== "all");
+  const profs = (cfg?.profiles || "").split(",").map(s => s.trim()).filter(s => s && s.toLowerCase() !== "all");
+  devSel.innerHTML = ["All", ...devs].map(d => `<option value="${d}">${d}</option>`).join("");
+  profSel.innerHTML = ["All", ...profs].map(p => `<option value="${p}">${p}</option>`).join("");
+}
+async function saveConfig() {
+  cfg = {
+    owner: document.getElementById("cfgOwner").value.trim(),
+    repo: document.getElementById("cfgRepo").value.trim(),
+    branch: document.getElementById("cfgBranch").value.trim() || "main",
+    path: document.getElementById("cfgPath").value.trim() || "schedules.enc",
+    token: document.getElementById("cfgToken").value.trim(),
+    devices: document.getElementById("cfgDevices").value.trim(),
+    profiles: document.getElementById("cfgProfiles").value.trim(),
+    aes: document.getElementById("cfgAes").value.trim(),
+    pub: document.getElementById("cfgPub").value.trim(),
+    priv: document.getElementById("cfgPriv").value.trim()
+  };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+  populateDropdowns();
+  const ok = await importAllKeys(cfg);
+  if (ok) {
+    document.getElementById("configCard").classList.add("hidden");
+    await syncFromGitHub();
+  }
+}
+function clearConfig() {
+  if (!confirm("Clear saved token and keys from this phone?")) return;
+  localStorage.removeItem(STORAGE_KEY);
+  location.reload();
+}
+
+// --- Crypto (100% Compatible with auttendance.py v0.0.2) ---
+async function verifyAndDecrypt(envelopeStr) {
+  const env = JSON.parse(envelopeStr);
+  const iv = base64ToBytes(env.iv);
+  const ct = base64ToBytes(env.ct);
+  const sig = base64ToBytes(env.sig);
+  const combined = new Uint8Array(iv.length + ct.length);
+  combined.set(iv, 0);
+  combined.set(ct, iv.length);
+
+  const valid = await crypto.subtle.verify({ name: "Ed25519" }, cryptoKeys.pub, sig, combined);
+  if (!valid) throw new Error("SECURITY ALERT: Invalid Ed25519 signature!");
+
+  const plainBuf = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, cryptoKeys.aes, ct);
+  const data = JSON.parse(bytesToUtf8(new Uint8Array(plainBuf)));
+  return Array.isArray(data) ? data : [];
+}
+async function encryptAndSign(list) {
+  const sorted = [...list].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  const plainBytes = utf8ToBytes(JSON.stringify(sorted));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ctBuf = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, cryptoKeys.aes, plainBytes);
+  const ct = new Uint8Array(ctBuf);
+
+  const combined = new Uint8Array(iv.length + ct.length);
+  combined.set(iv, 0);
+  combined.set(ct, iv.length);
+  const sigBuf = await crypto.subtle.sign({ name: "Ed25519" }, cryptoKeys.priv, combined);
+
+  return JSON.stringify({
+    v: 1,
+    alg: "AES-256-GCM+Ed25519",
+    iv: bytesToBase64(iv),
+    ct: bytesToBase64(ct),
+    sig: bytesToBase64(new Uint8Array(sigBuf)),
+    updated_at: new Date().toISOString(),
+    updated_by: "ANDROID-WEB"
+  }, null, 2);
+}
+
+// --- GitHub API ---
+function apiUrl() {
+  return `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}`;
+}
+function apiHeaders() {
+  return {
+    "Authorization": `Bearer ${cfg.token}`,
+    "Accept": "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28",
+    "Content-Type": "application/json"
+  };
+}
+async function fetchGitHubRaw() {
+  const resp = await fetch(`${apiUrl()}?ref=${encodeURIComponent(cfg.branch)}`, { headers: apiHeaders(), cache: "no-store" });
+  if (resp.status === 404) return { list: [], sha: null };
+  if (!resp.ok) throw new Error(`GitHub GET failed (${resp.status})`);
+  const body = await resp.json();
+  const rawEnvelope = bytesToUtf8(base64ToBytes(body.content));
+  const list = await verifyAndDecrypt(rawEnvelope);
+  return { list, sha: body.sha };
+}
+async function syncFromGitHub() {
+  if (!cfg || !cfg.token || !cryptoKeys.aes || !cryptoKeys.pub) {
+    setStatus("Please complete Config first.", "err");
+    return;
+  }
+  setStatus("Syncing from GitHub...");
+  try {
+    const { list } = await fetchGitHubRaw();
+    schedules = list.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+    renderList();
+    setStatus(`Synced at ${new Date().toLocaleTimeString("en-GB")}`, "ok");
+  } catch (e) {
+    setStatus("Sync Error: " + e.message, "err");
+  }
+}
+async function mutateAndPush(mutatorFn, commitMsg) {
+  if (!cryptoKeys.isAdmin) { alert("Read-Only Client Mode (no private key)."); return; }
+  setStatus("Saving to GitHub...");
+  try {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const { list, sha } = await fetchGitHubRaw();
+      const updated = mutatorFn(list);
+      const envStr = await encryptAndSign(updated);
+      const payload = {
+        message: `${commitMsg} [ANDROID-WEB]`,
+        content: bytesToBase64(utf8ToBytes(envStr)),
+        branch: cfg.branch
+      };
+      if (sha) payload.sha = sha;
+
+      const resp = await fetch(apiUrl(), { method: "PUT", headers: apiHeaders(), body: JSON.stringify(payload) });
+      if (resp.ok) {
+        schedules = updated.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+        renderList();
+        resetForm();
+        setStatus(`Saved & Synced at ${new Date().toLocaleTimeString("en-GB")}`, "ok");
+        return;
+      }
+      if (resp.status === 409 && attempt === 0) continue;
+      throw new Error(`GitHub PUT failed (${resp.status})`);
+    }
+  } catch (e) {
+    setStatus("Save Error: " + e.message, "err");
+    alert("Failed to save: " + e.message);
+  }
+}
+
+// --- Form & List Actions ---
+function toggleMethodFields() {
+  const m = document.getElementById("fMethod").value;
+  document.getElementById("boxLink").classList.toggle("hidden", m !== "Link");
+  document.getElementById("boxManual").classList.toggle("hidden", m !== "Manual");
+}
+function validateForm() {
+  const btn = document.getElementById("btnSubmit");
+  if (!cryptoKeys.isAdmin) { btn.disabled = true; return; }
+  const d = document.getElementById("fDate").value.trim();
+  const t = document.getElementById("fTime").value.trim();
+  const dev = document.getElementById("fDevice").value;
+  const prof = document.getElementById("fProfile").value;
+  const part = document.getElementById("fParticipant").value.trim();
+  const ev = document.getElementById("fEvent").value.trim();
+  const m = document.getElementById("fMethod").value;
+  const link = document.getElementById("fLink").value.trim();
+  const mid = document.getElementById("fMid").value.trim();
+
+  let valid = Boolean(d && t && dev && prof && part && ev && m);
+  if (m === "Link" && !link) valid = false;
+  if (m === "Manual" && !mid) valid = false;
+
+  if (valid) {
+    const dup = schedules.some(s => s.uid !== editingUid && (s.device_id || "All") === dev && s.date === d && s.time === t);
+    if (dup) valid = false;
+  }
+  btn.disabled = !valid;
+}
+function resetForm() {
+  editingUid = null;
+  document.getElementById("formTitle").textContent = "Add Zoom Meeting Schedule";
+  document.getElementById("btnSubmit").textContent = "Add Schedule";
+  document.getElementById("btnCancelEdit").classList.add("hidden");
+  document.getElementById("fDate").value = "";
+  document.getElementById("fTime").value = "";
+  document.getElementById("fDevice").value = "All";
+  document.getElementById("fProfile").value = "All";
+  document.getElementById("fParticipant").value = "";
+  document.getElementById("fEvent").value = "";
+  document.getElementById("fMethod").value = "";
+  document.getElementById("fLink").value = "";
+  document.getElementById("fMid").value = "";
+  document.getElementById("fPasscode").value = "";
+  toggleMethodFields();
+  validateForm();
+}
+function editSchedule(uid) {
+  const item = schedules.find(s => s.uid === uid);
+  if (!item) return;
+  editingUid = uid;
+  document.getElementById("formTitle").textContent = `Edit Schedule (UID: ${uid})`;
+  document.getElementById("btnSubmit").textContent = "Save Changes";
+  document.getElementById("btnCancelEdit").classList.remove("hidden");
+  document.getElementById("fDate").value = item.date || "";
+  document.getElementById("fTime").value = item.time || "";
+  document.getElementById("fDevice").value = item.device_id || "All";
+  document.getElementById("fProfile").value = item.profile || "All";
+  document.getElementById("fParticipant").value = item.participant_name || "";
+  document.getElementById("fEvent").value = item.event_name || "";
+  document.getElementById("fMethod").value = item.method || "Link";
+  toggleMethodFields();
+  document.getElementById("fLink").value = item.link || "";
+  document.getElementById("fMid").value = item.meeting_id || "";
+  document.getElementById("fPasscode").value = item.passcode || "";
+  validateForm();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+async function submitSchedule() {
+  const item = {
+    date: document.getElementById("fDate").value.trim(),
+    time: document.getElementById("fTime").value.trim(),
+    device_id: document.getElementById("fDevice").value,
+    profile: document.getElementById("fProfile").value,
+    participant_name: document.getElementById("fParticipant").value.trim(),
+    event_name: document.getElementById("fEvent").value.trim(),
+    method: document.getElementById("fMethod").value,
+    link: document.getElementById("fLink").value.trim(),
+    meeting_id: document.getElementById("fMid").value.trim(),
+    passcode: document.getElementById("fPasscode").value.trim()
+  };
+  if (editingUid) {
+    const targetUid = editingUid;
+    await mutateAndPush(list => list.map(s => s.uid === targetUid ? { ...item, uid: targetUid, enabled: s.enabled !== false } : s), `Update: ${item.event_name}`);
+  } else {
+    const uid = Math.random().toString(16).slice(2, 10);
+    await mutateAndPush(list => [...list, { ...item, uid, enabled: true }], `Add: ${item.event_name}`);
+  }
+}
+async function deleteSchedule(uid) {
+  if (!confirm("Delete this schedule?")) return;
+  await mutateAndPush(list => list.filter(s => s.uid !== uid), `Delete UID: ${uid}`);
+}
+async function toggleEnable(uid, checked) {
+  await mutateAndPush(list => list.map(s => s.uid === uid ? { ...s, enabled: checked } : s), `${checked ? "Enable" : "Disable"} UID: ${uid}`);
+}
+function renderList() {
+  document.getElementById("schedCount").textContent = schedules.length;
+  const container = document.getElementById("scheduleList");
+  if (!schedules.length) { container.innerHTML = "<div style='color:#8c8c8c'>No schedules found.</div>"; return; }
+  container.innerHTML = schedules.map(s => {
+    const enabled = s.enabled !== false;
+    return `
+      <div class="sched-item ${enabled ? "" : "disabled"}">
+        <div class="sched-top">
+          <div class="sched-title">${s.event_name || "-"}</div>
+          <span class="badge">${s.date} ${s.time}</span>
+        </div>
+        <div class="sched-meta">
+          Device: <b>${s.device_id || "All"}</b> | Participant: <b>${s.participant_name || "-"}</b> | Method: <b>${s.method || "Link"}</b>
+        </div>
+        <div class="sched-actions">
+          <label>
+            <input type="checkbox" ${enabled ? "checked" : ""} ${cryptoKeys.isAdmin ? "" : "disabled"} onchange="toggleEnable('${s.uid}', this.checked)" />
+            ${enabled ? "Enabled" : "Disabled"}
+          </label>
+          <button onclick="editSchedule('${s.uid}')" ${cryptoKeys.isAdmin ? "" : "disabled"}>Edit</button>
+          <button class="danger" onclick="deleteSchedule('${s.uid}')" ${cryptoKeys.isAdmin ? "" : "disabled"}>Delete</button>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+// --- Init ---
+(async function init() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    cfg = JSON.parse(saved);
+    document.getElementById("cfgOwner").value = cfg.owner || "digirio";
+    document.getElementById("cfgRepo").value = cfg.repo || "auttendance";
+    document.getElementById("cfgBranch").value = cfg.branch || "main";
+    document.getElementById("cfgPath").value = cfg.path || "schedules.enc";
+    document.getElementById("cfgToken").value = cfg.token || "";
+    document.getElementById("cfgDevices").value = cfg.devices || "";
+    document.getElementById("cfgProfiles").value = cfg.profiles || "";
+    document.getElementById("cfgAes").value = cfg.aes || "";
+    document.getElementById("cfgPub").value = cfg.pub || "";
+    document.getElementById("cfgPriv").value = cfg.priv || "";
+    populateDropdowns();
+    const ok = await importAllKeys(cfg);
+    if (ok) await syncFromGitHub();
+  } else {
+    populateDropdowns();
+    document.getElementById("configCard").classList.remove("hidden");
+  }
+})();
+</script>
+</body>
+</html>
