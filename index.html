@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>auttendance v0.0.3 by.mryo (Mobile)</title>
+  <title>auttendance v1.0.1 by.mryo (Mobile)</title>
   <style>
     :root {
       --bg-main: #1e1e1e;
@@ -21,6 +21,7 @@
       --ok: #4ec9b0;
       --warn: #dcdcaa;
       --err: #f44747;
+      --today: #ffd700;
     }
     * { box-sizing: border-box; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg-main); color: var(--text); font-size: 14px; padding-bottom: 40px; }
@@ -29,6 +30,7 @@
       display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10;
     }
     header h1 { margin: 0; font-size: 15px; font-weight: 700; }
+    .header-right { display: flex; align-items: center; gap: 6px; }
     .badge { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: #143352; }
     .badge.admin { color: var(--ok); }
     .badge.client { color: var(--warn); }
@@ -57,6 +59,7 @@
     }
     button.primary { background: var(--bg-header); border-color: var(--accent); }
     button.danger { background: #5a1d1d; border-color: var(--err); }
+    button.sm { padding: 4px 9px; font-size: 12px; }
     button:disabled { opacity: 0.4; cursor: not-allowed; }
     .status-bar { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
     .status-bar.ok { color: var(--ok); }
@@ -76,18 +79,34 @@
       padding: 10px; margin-bottom: 8px; cursor: pointer; transition: background 0.12s;
     }
     .sched-item.disabled { opacity: 0.55; }
+    .sched-item.today {
+      border-color: var(--today);
+      font-weight: 700;
+    }
+    .sched-item.today .sched-title,
+    .sched-item.today .sched-meta,
+    .sched-item.today .sched-footer label {
+      color: var(--today);
+      font-weight: 700;
+    }
     .sched-item.selected { background: var(--bg-select); color: var(--fg-select); border-color: #ffffff; }
     .sched-item.selected .sched-title,
     .sched-item.selected .sched-meta,
     .sched-item.selected label { color: var(--fg-select); }
     .sched-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .sched-title { font-weight: 700; color: var(--white); font-size: 14px; }
+    .sched-title { font-weight: 600; color: var(--white); font-size: 14px; }
     .sched-meta { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
     .sched-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
     .sched-footer label { margin: 0; display: flex; align-items: center; gap: 6px; font-weight: 600; }
     .sched-footer input[type="checkbox"] { width: 18px; height: 18px; }
     .countdown-tag { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: #1e1e1e; color: var(--ok); }
+    .countdown-tag.start { background: #5c4300; color: var(--today); }
     .countdown-tag.passed { color: var(--err); }
+
+    /* Device Manager List */
+    .dev-list { max-height: 180px; overflow-y: auto; border: 1px solid var(--border); border-radius: 4px; margin-bottom: 10px; background: var(--bg-input); }
+    .dev-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--border); }
+    .dev-row:last-child { border-bottom: none; }
 
     /* Modal Dialog */
     .modal-backdrop {
@@ -96,10 +115,10 @@
     }
     .modal-box {
       background: var(--bg-surface); border: 1px solid var(--accent); border-radius: 8px;
-      max-width: 380px; width: 100%; padding: 16px;
+      max-width: 400px; width: 100%; padding: 16px;
     }
     .modal-title { font-weight: 700; font-size: 15px; color: var(--white); margin-bottom: 8px; }
-    .modal-msg { font-size: 13px; color: var(--text); margin-bottom: 16px; line-height: 1.5; }
+    .modal-msg { font-size: 13px; color: var(--text); margin-bottom: 14px; line-height: 1.5; }
     .modal-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 
     .hidden { display: none !important; }
@@ -110,10 +129,11 @@
 <body>
 
 <header>
-  <h1>auttendance v0.0.3 by.mryo</h1>
-  <div>
+  <h1>auttendance v1.0.1 by.mryo</h1>
+  <div class="header-right">
     <span id="roleBadge" class="badge client">NO KEYS</span>
-    <button onclick="toggleConfig()" style="padding:4px 8px; margin-left:6px; font-size:12px;">Config</button>
+    <button id="btnDevices" class="sm hidden" onclick="openDeviceModal()">Devices</button>
+    <button class="sm" onclick="toggleConfig()">Config</button>
   </div>
 </header>
 
@@ -129,11 +149,12 @@
       <div class="field"><label>GitHub Owner</label><input id="cfgOwner" value="digirio" /></div>
       <div class="field"><label>Repository</label><input id="cfgRepo" value="auttendance" /></div>
       <div class="field"><label>Branch</label><input id="cfgBranch" value="main" /></div>
-      <div class="field"><label>File Path</label><input id="cfgPath" value="schedules.enc" /></div>
+      <div class="field"><label>Schedules File</label><input id="cfgPath" value="schedules.enc" /></div>
+      <div class="field"><label>Devices File</label><input id="cfgDevicesPath" value="devices.enc" /></div>
+      <div class="field"><label>Fallback Device IDs</label><input id="cfgDevices" placeholder="PC-01, PC-02, PC-03" /></div>
     </div>
-    <div class="field"><label>GitHub PAT Token</label><input id="cfgToken" type="password" placeholder="github_pat_..." /></div>
     <div class="grid-2">
-      <div class="field"><label>Device IDs (comma separated)</label><input id="cfgDevices" placeholder="PC-01, PC-02, PC-03" /></div>
+      <div class="field"><label>GitHub PAT Token</label><input id="cfgToken" type="password" placeholder="github_pat_..." /></div>
       <div class="field"><label>Zoom Profiles (optional)</label><input id="cfgProfiles" placeholder="" /></div>
     </div>
     <div class="field">
@@ -161,7 +182,7 @@
   <div id="formCard" class="card">
     <div class="card-header">
       <span id="formTitle">Add Zoom Meeting Schedule</span>
-      <button onclick="syncFromGitHub()" style="padding:4px 10px; font-size:12px;">Refresh</button>
+      <button class="sm" onclick="syncFromGitHub(true)">Refresh</button>
     </div>
     <div class="grid-2">
       <div class="field"><label>Date</label><input id="fDate" type="date" oninput="onFormChange()" /></div>
@@ -216,14 +237,29 @@
   </div>
 </div>
 
+<!-- ONLINE DEVICE MANAGER MODAL (ADMIN ONLY) -->
+<div id="deviceModal" class="modal-backdrop hidden">
+  <div class="modal-box">
+    <div class="modal-title">Online Device Manager (devices.enc)</div>
+    <div id="deviceModalBody"></div>
+  </div>
+</div>
+
 <script>
 const STORAGE_KEY = "auttendance_mobile_cfg_v1";
+const START_TOLERANCE_SEC = 59;
+const SYNC_INTERVAL_MS = 10000;
+const PBKDF2_ITERATIONS = 100000;
+
 let cfg = null;
 let schedules = [];
+let devicesDoc = { password_hash: "", password_salt: "", iterations: PBKDF2_ITERATIONS, devices: [] };
+let etags = {};
 let selectedUid = null;
 let mode = "ADD"; // "ADD" | "SELECTED" | "MODIFIED"
-let activeTab = "active"; // "active" | "history"
+let activeTab = "active";
 let cryptoKeys = { aes: null, pub: null, priv: null, isAdmin: false };
+let isSyncing = false;
 
 // --- Base64 & PEM Helpers ---
 function bytesToBase64(bytes) {
@@ -244,6 +280,32 @@ function pemToDer(pem) {
 function utf8ToBytes(str) { return new TextEncoder().encode(str); }
 function bytesToUtf8(bytes) { return new TextDecoder().decode(bytes); }
 
+// --- PBKDF2 Password Hashing (100% Compatible with auttendance.py v1.0.1) ---
+async function hashPasswordPBKDF2(password, saltBytes = null, iterations = PBKDF2_ITERATIONS) {
+  const salt = saltBytes || crypto.getRandomValues(new Uint8Array(16));
+  const keyMat = await crypto.subtle.importKey("raw", utf8ToBytes(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt, iterations: Number(iterations), hash: "SHA-256" },
+    keyMat,
+    256
+  );
+  return {
+    hash: bytesToBase64(new Uint8Array(bits)),
+    salt: bytesToBase64(salt),
+    iterations: Number(iterations)
+  };
+}
+async function verifyPasswordPBKDF2(password, storedHash, storedSalt, iterations = PBKDF2_ITERATIONS) {
+  if (!storedHash || !storedSalt) return false;
+  try {
+    const saltBytes = base64ToBytes(storedSalt);
+    const res = await hashPasswordPBKDF2(password, saltBytes, iterations);
+    return res.hash === storedHash;
+  } catch {
+    return false;
+  }
+}
+
 // --- Status UI ---
 function setStatus(msg, type = "") {
   const el = document.getElementById("statusBar");
@@ -258,25 +320,36 @@ function sanitizeMeetingId() {
   if (el.value !== cleaned) el.value = cleaned;
 }
 
-// --- Time & Partition Helpers ---
+// --- Date, Time & 59-Second START Window Helpers ---
+function getTodayStr(now = new Date()) {
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
 function isScheduleHistory(item, now = new Date()) {
   if (!item.date || !item.time) return false;
   const target = new Date(`${item.date}T${item.time}:00`);
   if (isNaN(target.getTime())) return false;
-  return target <= now;
+  const elapsedSec = (now - target) / 1000;
+  return elapsedSec > START_TOLERANCE_SEC;
 }
 function formatCountdown(item, now = new Date()) {
-  if (item.enabled === false) return { text: "Disabled", passed: false };
+  if (item.enabled === false) return { text: "Disabled", cls: "" };
   const target = new Date(`${item.date}T${item.time}:00`);
-  if (isNaN(target.getTime())) return { text: "-", passed: false };
+  if (isNaN(target.getTime())) return { text: "-", cls: "" };
   const diffSec = Math.floor((target - now) / 1000);
-  if (diffSec <= 0) return { text: "Passed", passed: true };
-  const d = Math.floor(diffSec / 86400);
-  const h = Math.floor((diffSec % 86400) / 3600);
-  const m = Math.floor((diffSec % 3600) / 60);
-  const s = diffSec % 60;
-  const pad = n => String(n).padStart(2, "0");
-  return { text: d > 0 ? `${d}d ${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(h)}:${pad(m)}:${pad(s)}`, passed: false };
+  if (diffSec > 0) {
+    const d = Math.floor(diffSec / 86400);
+    const h = Math.floor((diffSec % 86400) / 3600);
+    const m = Math.floor((diffSec % 3600) / 60);
+    const s = diffSec % 60;
+    const pad = n => String(n).padStart(2, "0");
+    return { text: d > 0 ? `${d}d ${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(h)}:${pad(m)}:${pad(s)}`, cls: "" };
+  }
+  const elapsed = -diffSec;
+  if (elapsed <= START_TOLERANCE_SEC) return { text: "START", cls: "start" };
+  return { text: "Passed", cls: "passed" };
 }
 
 // --- Config Management ---
@@ -312,25 +385,42 @@ async function importAllKeys(c) {
 }
 function updateRoleUI() {
   const badge = document.getElementById("roleBadge");
+  const btnDev = document.getElementById("btnDevices");
   if (!cryptoKeys.aes || !cryptoKeys.pub) {
     badge.textContent = "NO KEYS";
     badge.className = "badge client";
+    btnDev.classList.add("hidden");
   } else if (cryptoKeys.isAdmin) {
     badge.textContent = "ADMIN";
     badge.className = "badge admin";
+    btnDev.classList.remove("hidden");
   } else {
     badge.textContent = "CLIENT";
     badge.className = "badge client";
+    btnDev.classList.add("hidden");
   }
   updateButtonStates();
 }
 function populateDropdowns() {
   const devSel = document.getElementById("fDevice");
   const profSel = document.getElementById("fProfile");
-  const devs = (cfg?.devices || "").split(",").map(s => s.trim()).filter(s => s && s.toLowerCase() !== "all");
+  const prevDev = devSel.value || "All";
+  const prevProf = profSel.value || "All";
+
+  let devs = [];
+  if (devicesDoc && Array.isArray(devicesDoc.devices) && devicesDoc.devices.length > 0) {
+    devs = devicesDoc.devices.map(s => s.trim()).filter(s => s && s.toLowerCase() !== "all");
+  } else {
+    devs = (cfg?.devices || "").split(",").map(s => s.trim()).filter(s => s && s.toLowerCase() !== "all");
+  }
+  devs = [...new Set(devs)].sort();
+
   const profs = (cfg?.profiles || "").split(",").map(s => s.trim()).filter(s => s && s.toLowerCase() !== "all");
   devSel.innerHTML = ["All", ...devs].map(d => `<option value="${d}">${d}</option>`).join("");
   profSel.innerHTML = ["All", ...profs].map(p => `<option value="${p}">${p}</option>`).join("");
+
+  devSel.value = ["All", ...devs].includes(prevDev) ? prevDev : "All";
+  profSel.value = ["All", ...profs].includes(prevProf) ? prevProf : "All";
 }
 async function saveConfig() {
   cfg = {
@@ -338,6 +428,7 @@ async function saveConfig() {
     repo: document.getElementById("cfgRepo").value.trim(),
     branch: document.getElementById("cfgBranch").value.trim() || "main",
     path: document.getElementById("cfgPath").value.trim() || "schedules.enc",
+    devicesPath: document.getElementById("cfgDevicesPath").value.trim() || "devices.enc",
     token: document.getElementById("cfgToken").value.trim(),
     devices: document.getElementById("cfgDevices").value.trim(),
     profiles: document.getElementById("cfgProfiles").value.trim(),
@@ -345,12 +436,13 @@ async function saveConfig() {
     pub: document.getElementById("cfgPub").value.trim(),
     priv: document.getElementById("cfgPriv").value.trim()
   };
+  etags = {};
   localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
   populateDropdowns();
   const ok = await importAllKeys(cfg);
   if (ok) {
     document.getElementById("configCard").classList.add("hidden");
-    await syncFromGitHub();
+    await syncFromGitHub(true);
   }
 }
 function clearConfig() {
@@ -359,8 +451,8 @@ function clearConfig() {
   location.reload();
 }
 
-// --- Crypto (100% Compatible with auttendance.py v0.0.3) ---
-async function verifyAndDecrypt(envelopeStr) {
+// --- Crypto (100% Compatible with auttendance.py v1.0.1) ---
+async function verifyAndDecryptJson(envelopeStr) {
   const env = JSON.parse(envelopeStr);
   const iv = base64ToBytes(env.iv);
   const ct = base64ToBytes(env.ct);
@@ -373,12 +465,10 @@ async function verifyAndDecrypt(envelopeStr) {
   if (!valid) throw new Error("SECURITY ALERT: Invalid Ed25519 signature!");
 
   const plainBuf = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, cryptoKeys.aes, ct);
-  const data = JSON.parse(bytesToUtf8(new Uint8Array(plainBuf)));
-  return Array.isArray(data) ? data : [];
+  return JSON.parse(bytesToUtf8(new Uint8Array(plainBuf)));
 }
-async function encryptAndSign(list) {
-  const sorted = [...list].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
-  const plainBytes = utf8ToBytes(JSON.stringify(sorted));
+async function encryptAndSignJson(obj) {
+  const plainBytes = utf8ToBytes(JSON.stringify(obj));
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const ctBuf = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, cryptoKeys.aes, plainBytes);
   const ct = new Uint8Array(ctBuf);
@@ -399,72 +489,207 @@ async function encryptAndSign(list) {
   }, null, 2);
 }
 
-// --- GitHub API ---
-function apiUrl() {
-  return `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}`;
+// --- GitHub API with ETag ---
+function apiUrl(filePath) {
+  return `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${filePath}`;
 }
-function apiHeaders() {
-  return {
+function apiHeaders(etag = null) {
+  const h = {
     "Authorization": `Bearer ${cfg.token}`,
     "Accept": "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28",
     "Content-Type": "application/json"
   };
+  if (etag) h["If-None-Match"] = etag;
+  return h;
 }
-async function fetchGitHubRaw() {
-  const resp = await fetch(`${apiUrl()}?ref=${encodeURIComponent(cfg.branch)}`, { headers: apiHeaders(), cache: "no-store" });
-  if (resp.status === 404) return { list: [], sha: null };
-  if (!resp.ok) throw new Error(`GitHub GET failed (${resp.status})`);
+async function fetchGitHubFile(filePath, useEtag = true) {
+  const etag = useEtag ? etags[filePath] : null;
+  const resp = await fetch(`${apiUrl(filePath)}?ref=${encodeURIComponent(cfg.branch)}`, {
+    headers: apiHeaders(etag),
+    cache: "no-store"
+  });
+  if (resp.status === 304) return { data: null, sha: null, notModified: true };
+  if (resp.status === 404) {
+    delete etags[filePath];
+    return { data: null, sha: null, notModified: false };
+  }
+  if (!resp.ok) throw new Error(`GitHub GET ${filePath} failed (${resp.status})`);
+  const newEtag = resp.headers.get("ETag");
+  if (newEtag) etags[filePath] = newEtag;
   const body = await resp.json();
   const rawEnvelope = bytesToUtf8(base64ToBytes(body.content));
-  const list = await verifyAndDecrypt(rawEnvelope);
-  return { list, sha: body.sha };
+  const data = await verifyAndDecryptJson(rawEnvelope);
+  return { data, sha: body.sha, notModified: false };
 }
-async function syncFromGitHub() {
-  if (!cfg || !cfg.token || !cryptoKeys.aes || !cryptoKeys.pub) {
-    setStatus("Please complete Config first.", "err");
-    return;
+async function putGitHubFile(filePath, payloadObj, commitMsg, sha) {
+  const envStr = await encryptAndSignJson(payloadObj);
+  const payload = {
+    message: `${commitMsg} [ANDROID-WEB]`,
+    content: bytesToBase64(utf8ToBytes(envStr)),
+    branch: cfg.branch
+  };
+  if (sha) payload.sha = sha;
+  const resp = await fetch(apiUrl(filePath), { method: "PUT", headers: apiHeaders(), body: JSON.stringify(payload) });
+  if (resp.ok) {
+    delete etags[filePath];
+    return { ok: true, status: resp.status };
   }
-  setStatus("Syncing from GitHub...");
+  return { ok: false, status: resp.status };
+}
+async function syncFromGitHub(manual = false) {
+  if (isSyncing || !cfg || !cfg.token || !cryptoKeys.aes || !cryptoKeys.pub) return;
+  isSyncing = true;
+  if (manual) setStatus("Refreshing from GitHub...");
   try {
-    const { list } = await fetchGitHubRaw();
-    schedules = list.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
-    renderList();
+    const devPath = cfg.devicesPath || "devices.enc";
+    const [schedRes, devRes] = await Promise.all([
+      fetchGitHubFile(cfg.path, !manual),
+      fetchGitHubFile(devPath, !manual)
+    ]);
+
+    if (!devRes.notModified && devRes.data && typeof devRes.data === "object") {
+      devicesDoc = devRes.data;
+      populateDropdowns();
+    }
+    if (!schedRes.notModified) {
+      const list = Array.isArray(schedRes.data) ? schedRes.data : [];
+      schedules = list.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+      renderList();
+    }
     setStatus(`Synced at ${new Date().toLocaleTimeString("en-GB")}`, "ok");
   } catch (e) {
     setStatus("Sync Error: " + e.message, "err");
+  } finally {
+    isSyncing = false;
   }
 }
-async function mutateAndPush(mutatorFn, commitMsg, resetAfter = true) {
+async function mutateAndPushSchedules(mutatorFn, commitMsg, resetAfter = true) {
   if (!cryptoKeys.isAdmin) { alert("Read-Only Client Mode (no private key)."); return; }
   setStatus("Saving to GitHub...");
   try {
     for (let attempt = 0; attempt < 2; attempt++) {
-      const { list, sha } = await fetchGitHubRaw();
-      const updated = mutatorFn(list);
-      const envStr = await encryptAndSign(updated);
-      const payload = {
-        message: `${commitMsg} [ANDROID-WEB]`,
-        content: bytesToBase64(utf8ToBytes(envStr)),
-        branch: cfg.branch
-      };
-      if (sha) payload.sha = sha;
-
-      const resp = await fetch(apiUrl(), { method: "PUT", headers: apiHeaders(), body: JSON.stringify(payload) });
-      if (resp.ok) {
-        schedules = updated.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+      const { data, sha } = await fetchGitHubFile(cfg.path, false);
+      const list = Array.isArray(data) ? data : [];
+      const updated = mutatorFn(list).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+      const res = await putGitHubFile(cfg.path, updated, commitMsg, sha);
+      if (res.ok) {
+        schedules = updated;
         if (resetAfter) resetForm();
         else renderList();
         setStatus(`Saved & Synced at ${new Date().toLocaleTimeString("en-GB")}`, "ok");
         return;
       }
-      if (resp.status === 409 && attempt === 0) continue;
-      throw new Error(`GitHub PUT failed (${resp.status})`);
+      if (res.status === 409 && attempt === 0) continue;
+      throw new Error(`GitHub PUT failed (${res.status})`);
     }
   } catch (e) {
     setStatus("Save Error: " + e.message, "err");
     alert("Failed to save: " + e.message);
   }
+}
+async function mutateAndPushDevices(mutatorFn, commitMsg) {
+  if (!cryptoKeys.isAdmin) return;
+  const devPath = cfg.devicesPath || "devices.enc";
+  setStatus("Updating devices.enc...");
+  try {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const { data, sha } = await fetchGitHubFile(devPath, false);
+      const doc = (data && typeof data === "object") ? data : {
+        password_hash: "", password_salt: "", iterations: PBKDF2_ITERATIONS, devices: []
+      };
+      const updated = await mutatorFn(doc);
+      const res = await putGitHubFile(devPath, updated, commitMsg, sha);
+      if (res.ok) {
+        devicesDoc = updated;
+        populateDropdowns();
+        renderDeviceModalBody();
+        setStatus(`Devices synced at ${new Date().toLocaleTimeString("en-GB")}`, "ok");
+        return;
+      }
+      if (res.status === 409 && attempt === 0) continue;
+      throw new Error(`GitHub PUT devices failed (${res.status})`);
+    }
+  } catch (e) {
+    setStatus("Devices Error: " + e.message, "err");
+    alert("Failed to update devices.enc: " + e.message);
+  }
+}
+
+// --- Online Device Manager Modal ---
+function openDeviceModal() {
+  if (!cryptoKeys.isAdmin) return;
+  renderDeviceModalBody();
+  document.getElementById("deviceModal").classList.remove("hidden");
+}
+function closeDeviceModal() {
+  document.getElementById("deviceModal").classList.add("hidden");
+}
+function renderDeviceModalBody() {
+  const body = document.getElementById("deviceModalBody");
+  const hasPw = Boolean(devicesDoc && devicesDoc.password_hash && devicesDoc.password_salt);
+  if (!hasPw) {
+    body.innerHTML = `
+      <div class="modal-msg">Set an Admin Password (PBKDF2 Salted Hash) to initialize <b>devices.enc</b>.</div>
+      <div class="field"><label>New Admin Password</label><input id="devPw1" type="password" /></div>
+      <div class="field"><label>Confirm Password</label><input id="devPw2" type="password" /></div>
+      <div class="modal-actions">
+        <button onclick="closeDeviceModal()">Cancel</button>
+        <button class="primary" onclick="initDevicePassword()">Save &amp; Initialize</button>
+      </div>`;
+    return;
+  }
+  const listHtml = (devicesDoc.devices || []).length
+    ? devicesDoc.devices.map(d => `
+        <div class="dev-row">
+          <span><b>${d}</b></span>
+          <button class="danger sm" onclick="removeOnlineDevice('${d}')">Remove</button>
+        </div>`).join("")
+    : `<div style="padding:8px; color:#8c8c8c;">No devices registered yet.</div>`;
+
+  body.innerHTML = `
+    <div class="dev-list">${listHtml}</div>
+    <div class="field"><label>New Device ID (e.g. PC-04)</label><input id="devNewId" placeholder="PC-04" /></div>
+    <div class="field"><label>Admin Password (Required for Add/Remove)</label><input id="devAdminPw" type="password" /></div>
+    <div class="modal-actions">
+      <button onclick="closeDeviceModal()">Close</button>
+      <button class="primary" onclick="addOnlineDevice()">Add Device</button>
+    </div>`;
+}
+async function initDevicePassword() {
+  const pw1 = document.getElementById("devPw1").value;
+  const pw2 = document.getElementById("devPw2").value;
+  if (pw1.length < 6) { alert("Password must be at least 6 characters."); return; }
+  if (pw1 !== pw2) { alert("Passwords do not match."); return; }
+  const hashed = await hashPasswordPBKDF2(pw1);
+  const fallbackDevs = (cfg?.devices || "").split(",").map(s => s.trim()).filter(s => s && s.toLowerCase() !== "all");
+  await mutateAndPushDevices(doc => ({
+    password_hash: hashed.hash,
+    password_salt: hashed.salt,
+    iterations: hashed.iterations,
+    devices: [...new Set([...(doc.devices || []), ...fallbackDevs])].sort()
+  }), "Initialize devices.enc & admin password");
+}
+async function addOnlineDevice() {
+  const newId = document.getElementById("devNewId").value.trim();
+  const pw = document.getElementById("devAdminPw").value;
+  if (!newId || newId.toLowerCase() === "all") { alert("Enter a valid Device ID (not 'All')."); return; }
+  const ok = await verifyPasswordPBKDF2(pw, devicesDoc.password_hash, devicesDoc.password_salt, devicesDoc.iterations);
+  if (!ok) { alert("Incorrect Admin password."); return; }
+  await mutateAndPushDevices(doc => {
+    const devs = [...new Set([...(doc.devices || []), newId])].sort();
+    return { ...doc, devices: devs };
+  }, `Add device: ${newId}`);
+}
+async function removeOnlineDevice(targetId) {
+  const pw = document.getElementById("devAdminPw").value;
+  const ok = await verifyPasswordPBKDF2(pw, devicesDoc.password_hash, devicesDoc.password_salt, devicesDoc.iterations);
+  if (!ok) { alert("Enter the correct Admin password first before removing a device."); return; }
+  if (!confirm(`Remove Device ID '${targetId}'?`)) return;
+  await mutateAndPushDevices(doc => ({
+    ...doc,
+    devices: (doc.devices || []).filter(d => d !== targetId)
+  }), `Remove device: ${targetId}`);
 }
 
 // --- Form State, Dirty Detection & Interactive Buttons ---
@@ -518,9 +743,7 @@ function isFormModified() {
   );
 }
 function onFormChange() {
-  if (selectedUid) {
-    mode = isFormModified() ? "MODIFIED" : "SELECTED";
-  }
+  if (selectedUid) mode = isFormModified() ? "MODIFIED" : "SELECTED";
   updateButtonStates();
 }
 function updateButtonStates() {
@@ -592,11 +815,8 @@ function resetForm() {
   renderList();
 }
 function onPrimaryClick() {
-  if (mode === "ADD") {
-    saveNewSchedule();
-  } else if (mode === "MODIFIED") {
-    document.getElementById("saveModal").classList.remove("hidden");
-  }
+  if (mode === "ADD") saveNewSchedule();
+  else if (mode === "MODIFIED") document.getElementById("saveModal").classList.remove("hidden");
 }
 function onSecondaryClick() {
   if (mode === "SELECTED" && selectedUid) {
@@ -607,9 +827,7 @@ function onSecondaryClick() {
       populateForm(orig);
       mode = "SELECTED";
       updateButtonStates();
-    } else {
-      resetForm();
-    }
+    } else resetForm();
   }
 }
 function closeSaveModal() {
@@ -624,13 +842,13 @@ async function confirmSaveChoice(choice) {
     }
     const item = collectForm();
     const targetUid = selectedUid;
-    await mutateAndPush(
+    await mutateAndPushSchedules(
       list => list.map(s => s.uid === targetUid ? { ...item, uid: targetUid, enabled: s.enabled !== false } : s),
       `Update: ${item.event_name}`
     );
   } else if (choice === "new") {
     if (!isFormValid(true, null)) {
-      alert("Duplicate Schedule: A schedule with the same Device ID, Date, and Time already exists. Change Date, Time, or Device ID to save as new.");
+      alert("Duplicate Schedule: A schedule with the same Device ID, Date, and Time already exists.");
       return;
     }
     await saveNewSchedule();
@@ -639,15 +857,15 @@ async function confirmSaveChoice(choice) {
 async function saveNewSchedule() {
   const item = collectForm();
   const uid = Math.random().toString(16).slice(2, 10);
-  await mutateAndPush(list => [...list, { ...item, uid, enabled: true }], `Add: ${item.event_name}`);
+  await mutateAndPushSchedules(list => [...list, { ...item, uid, enabled: true }], `Add: ${item.event_name}`);
 }
 async function deleteSchedule(uid) {
   if (!confirm("Are you sure you want to delete the selected schedule?")) return;
-  await mutateAndPush(list => list.filter(s => s.uid !== uid), `Delete UID: ${uid}`);
+  await mutateAndPushSchedules(list => list.filter(s => s.uid !== uid), `Delete UID: ${uid}`);
 }
 async function toggleEnable(ev, uid, checked) {
   ev.stopPropagation();
-  await mutateAndPush(
+  await mutateAndPushSchedules(
     list => list.map(s => s.uid === uid ? { ...s, enabled: checked } : s),
     `${checked ? "Enable" : "Disable"} UID: ${uid}`,
     false
@@ -663,6 +881,7 @@ function switchTab(tab) {
 }
 function renderList() {
   const now = new Date();
+  const todayStr = getTodayStr(now);
   const activeItems = [];
   const historyItems = [];
 
@@ -686,9 +905,10 @@ function renderList() {
   container.innerHTML = listToShow.map(s => {
     const enabled = s.enabled !== false;
     const isSel = s.uid === selectedUid;
+    const isToday = (s.date === todayStr);
     const cd = formatCountdown(s, now);
     return `
-      <div class="sched-item ${enabled ? "" : "disabled"} ${isSel ? "selected" : ""}" onclick="selectSchedule('${s.uid}')">
+      <div class="sched-item ${enabled ? "" : "disabled"} ${isToday ? "today" : ""} ${isSel ? "selected" : ""}" onclick="selectSchedule('${s.uid}')">
         <div class="sched-top">
           <div class="sched-title">${s.event_name || "-"}</div>
           <span class="badge">${s.date} ${s.time}</span>
@@ -701,16 +921,19 @@ function renderList() {
             <input type="checkbox" ${enabled ? "checked" : ""} ${cryptoKeys.isAdmin ? "" : "disabled"} onchange="toggleEnable(event, '${s.uid}', this.checked)" />
             ${enabled ? "Enabled" : "Disabled"}
           </label>
-          <span class="countdown-tag ${cd.passed ? "passed" : ""}">${cd.text}</span>
+          <span class="countdown-tag ${cd.cls}">${cd.text}</span>
         </div>
       </div>`;
   }).join("");
 }
 
-// Auto-update countdown & auto-move passed schedules every 1 second
+// Live 1s countdown & 10s ETag background sync
 setInterval(() => {
   if (schedules.length > 0) renderList();
 }, 1000);
+setInterval(() => {
+  if (cfg && cfg.token && cryptoKeys.aes && cryptoKeys.pub) syncFromGitHub(false);
+}, SYNC_INTERVAL_MS);
 
 // --- Init ---
 (async function init() {
@@ -721,6 +944,7 @@ setInterval(() => {
     document.getElementById("cfgRepo").value = cfg.repo || "auttendance";
     document.getElementById("cfgBranch").value = cfg.branch || "main";
     document.getElementById("cfgPath").value = cfg.path || "schedules.enc";
+    document.getElementById("cfgDevicesPath").value = cfg.devicesPath || "devices.enc";
     document.getElementById("cfgToken").value = cfg.token || "";
     document.getElementById("cfgDevices").value = cfg.devices || "";
     document.getElementById("cfgProfiles").value = cfg.profiles || "";
@@ -729,7 +953,7 @@ setInterval(() => {
     document.getElementById("cfgPriv").value = cfg.priv || "";
     populateDropdowns();
     const ok = await importAllKeys(cfg);
-    if (ok) await syncFromGitHub();
+    if (ok) await syncFromGitHub(true);
   } else {
     populateDropdowns();
     document.getElementById("configCard").classList.remove("hidden");
